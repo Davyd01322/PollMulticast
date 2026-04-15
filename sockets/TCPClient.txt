@@ -1,0 +1,62 @@
+package sockets;
+
+import java.net.*;
+import java.io.*;
+
+import java.util.Scanner;
+
+public class TCPClient {
+	public static void main(String args[]) {
+		// arguments supply message and hostname
+		Socket s = null;
+        String remoteIP = "10.11.111.27";
+
+		try {
+			int serverPort = 7896;
+			s = new Socket(remoteIP, serverPort);
+			DataInputStream in = new DataInputStream(s.getInputStream());
+			DataOutputStream out = new DataOutputStream(s.getOutputStream());
+
+			Scanner reader = new Scanner(System.in);
+			Boolean flag = true;
+
+			while(true){
+				String text = "";
+				while(flag){
+					if(text.equals("end")){
+						flag = false;
+					} else{
+						text = in.readUTF();
+						System.out.println(text);
+					}
+				}
+				flag = true;
+
+				String lineCommand = reader.nextLine();
+				out.writeUTF(lineCommand);
+				out.writeUTF("end");
+
+				if(in.readUTF().equals("start")){
+					int i = Integer.parseInt(in.readUTF());
+					for(int j = 0; j < i; j++){
+						System.out.println(in.readUTF());
+					}
+					break;
+				}
+			}
+		} catch (UnknownHostException e) {
+			System.out.println("Socket:" + e.getMessage());
+		} catch (EOFException e) {
+			System.out.println("EOF:" + e.getMessage());
+		} catch (IOException e) {
+			System.out.println("readline:" + e.getMessage());
+		} finally {
+			if (s != null)
+				try {
+					s.close();
+				} catch (IOException e) {
+					System.out.println("close:" + e.getMessage());
+				}
+		}
+	}
+}

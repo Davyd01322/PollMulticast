@@ -1,0 +1,107 @@
+package sockets;
+
+import java.net.*;
+import java.io.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.time.*;
+
+public class TCPServer {
+	public static void main(String args[]) {
+		try {
+			System.out.println("Servidor iniciado");
+			int serverPort = 7896; // the server port
+			ServerSocket listenSocket = new ServerSocket(serverPort);
+			while (true) {
+				Socket clientSocket = listenSocket.accept();
+				System.out.println(clientSocket.getInetAddress());
+				System.out.println("conexão estabelecida");
+				Connection c = new Connection(clientSocket);
+			}
+		} catch (IOException e) {
+			System.out.println("Listen socket:" + e.getMessage());
+		}
+	}
+}
+
+class Connection extends Thread {
+	DataInputStream in;
+	DataOutputStream out;
+	Socket clientSocket;
+	Map<MeiosDeTransporte,Integer> candidatos;
+    
+
+	public Connection(Socket aClientSocket) {
+		try {
+			clientSocket = aClientSocket;
+			in = new DataInputStream(clientSocket.getInputStream());
+			out = new DataOutputStream(clientSocket.getOutputStream());
+			candidatos = new HashMap<>();
+
+			candidatos.put(new Moto("Honda", "cgFan160", "Vermelha", "BL4CK"),0);
+			candidatos.put(new Moto("Honda", "NRX160", "Preta", "D4RT2"),0);
+			candidatos.put(new Moto("Yamaha", "xj6", "Azul", "M4D4R4"),0);
+			candidatos.put(new CarroDePasseio("Subaru", "ImprezaWRX", "Azul", "L1GTH"),0);
+			candidatos.put(new CarroDePasseio("Wolkswagen", "Golf", "Branco", "J0H4N"),0);
+			candidatos.put(new CarroDePasseio("Honda", "Civic", "Prata", "M4R1K"),0);
+			candidatos.put(new CarroDePasseio("Chevrolet", "Camaro", "Amarelo", "ER3N"),0);
+			candidatos.put(new Onibus("Wolskwagem", "Scolarship", "Amarelo", "5CH00L"),0);
+			candidatos.put(new Caminhao("Mercedes", "Axor", "Prata", "154BEL4"),0);
+			candidatos.put(new Caminhao("Ford", "Torqshift", "Prata", "D4K1"),0);
+
+			this.start();
+		} catch (IOException e) {
+			System.out.println("Connection:" + e.getMessage());
+		}
+	}
+
+	public void run() {
+		try {
+			Instant inicio = Instant.now();
+			while(true){
+				int i = 1;
+				out.writeUTF("Vote no veiculo que mais te agradou: ");
+				for(MeiosDeTransporte m : candidatos.keySet()){
+					out.writeUTF(String.valueOf(i) + ":");
+					out.writeUTF(m.toString());
+					i += 1;
+				}
+				out.writeUTF("end");
+
+				String text = in.readUTF(); // end
+				i = Integer.parseInt(text);
+				text = in.readUTF();
+
+				int count = 1;
+				for(MeiosDeTransporte m : candidatos.keySet()){
+					if(count == i){
+						candidatos.replace(m, candidatos.get(m) + 1);
+					}
+					count += 1;
+				}
+
+				if(Duration.between(inicio, Instant.now()).getSeconds() >= 15){
+					out.writeUTF("start");
+					out.writeUTF(String.valueOf(candidatos.size()));
+					for(MeiosDeTransporte m : candidatos.keySet()){
+						System.out.println(m.modelo + ": " + candidatos.get(m) + " votos");
+						out.writeUTF(m.modelo + ": " + candidatos.get(m) + " votos");
+					}
+					break;
+				}
+			}
+		} catch(NumberFormatException e){
+			System.out.println("NumberFormatException: " + e.getMessage());
+		} catch (EOFException e) {
+			System.out.println("EOF:" + e.getMessage());
+		} catch (IOException e) {
+			System.out.println("readline:" + e.getMessage());
+		} finally {
+			try {
+				clientSocket.close();
+			} catch (IOException e) {
+				/* close failed */}
+		}
+
+	}
+}
